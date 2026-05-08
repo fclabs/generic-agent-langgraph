@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 from typing import Any, Mapping, cast
 
 from langchain_core.messages import BaseMessage, HumanMessage, SystemMessage
@@ -9,7 +10,10 @@ from langchain_core.runnables import Runnable
 from langgraph.graph import END, StateGraph
 
 from generic_agent.config import AgentConfig
+from generic_agent.logging_config import get_logger
 from generic_agent.output import AgentOutput
+
+logger = get_logger("graphs.reflection")
 
 REFLECT_NODE = "reflect"
 
@@ -75,6 +79,11 @@ def maybe_add_reflection(
             SystemMessage(content=ri),
             HumanMessage(content=provisional),
         ]
+        if logger.isEnabledFor(logging.DEBUG):
+            logger.debug(
+                "reflect: 2 messages (instruction + provisional; "
+                "bodies redacted; BR-007)"
+            )
         try:
             ai_message = cast(BaseMessage, model.invoke(messages))
             return {
@@ -83,8 +92,14 @@ def maybe_add_reflection(
                     completion_status="success",
                 )
             }
-        except Exception:
-            return {"output": AgentOutput(text="", completion_status="error")}
+        except Exception as exc:
+            return {
+                "output": AgentOutput(
+                    text="",
+                    completion_status="error",
+                    errors=(exc,),
+                )
+            }
 
     graph.add_node(REFLECT_NODE, _reflect)
     graph.add_edge(REFLECT_NODE, END)

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 from typing import Annotated, Any, Sequence, TypedDict, cast
 
 from langchain_core.messages import AIMessage, BaseMessage, ToolMessage
@@ -18,8 +19,11 @@ from generic_agent.graphs.reflection import (
     maybe_add_reflection,
     reflection_exit_target,
 )
+from generic_agent.logging_config import get_logger
 from generic_agent.output import AgentOutput
 from generic_agent.prompt import assemble
+
+logger = get_logger("graphs.react")
 
 
 class _ReActState(TypedDict):
@@ -65,13 +69,23 @@ def _dispatch_tool_calls(
         name = tc["name"]
         if name not in tools_by_name:
             return {
-                "output": AgentOutput(text="", completion_status="error"),
+                "output": AgentOutput(
+                    text="",
+                    completion_status="error",
+                    errors=(KeyError(name),),
+                ),
             }
         args = tc.get("args") or {}
         try:
             result = tools_by_name[name].invoke(args)
-        except Exception:
-            return {"output": AgentOutput(text="", completion_status="error")}
+        except Exception as exc:
+            return {
+                "output": AgentOutput(
+                    text="",
+                    completion_status="error",
+                    errors=(exc,),
+                )
+            }
         content = result if isinstance(result, str) else str(result)
         tool_messages.append(
             ToolMessage(
@@ -129,12 +143,21 @@ def build_react_graph(
     def _call_model(state: _ReActState) -> dict[str, Any]:
         raw_messages = state["messages"]
         merged = _merge_system_channel(raw_messages, system_text)
+        if logger.isEnabledFor(logging.DEBUG):
+            logger.debug(
+                "agent: %d messages after system merge (bodies redacted; BR-007)",
+                len(merged),
+            )
         prev_round = state.get("react_round", 0)
         try:
             ai_message = cast(BaseMessage, model_with_tools.invoke(merged))
-        except Exception:
+        except Exception as exc:
             return {
-                "output": AgentOutput(text="", completion_status="error"),
+                "output": AgentOutput(
+                    text="",
+                    completion_status="error",
+                    errors=(exc,),
+                ),
             }
 
         if not isinstance(ai_message, AIMessage):

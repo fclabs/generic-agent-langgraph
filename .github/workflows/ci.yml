@@ -30,3 +30,10 @@ jobs:
         run: uv run pytest
         env:
           UV_OFFLINE: "1"
+
+      # NFR-003 / VC-020: threshold tuned for GitHub-hosted ubuntu-latest (see benchmarks/README.md).
+      # On a very different or overloaded host, median overhead can exceed 50 ms; treat as environmental.
+      - name: Minimal graph overhead benchmark
+        run: uv run python benchmarks/bench_minimal.py
+        env:
+          UV_OFFLINE: "1"

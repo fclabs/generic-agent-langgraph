@@ -5,6 +5,7 @@ Covers FR-006, FR-009, and FR-017.
 
 from __future__ import annotations
 
+import logging
 from typing import Annotated, Any, Sequence, TypedDict, cast
 
 from langchain_core.messages import AIMessage, BaseMessage, SystemMessage
@@ -15,8 +16,11 @@ from typing_extensions import NotRequired
 
 from generic_agent.config import AgentConfig
 from generic_agent.graphs.reflection import maybe_add_reflection
+from generic_agent.logging_config import get_logger
 from generic_agent.output import AgentOutput
 from generic_agent.prompt import assemble
+
+logger = get_logger("graphs.minimal")
 
 
 class _MinimalState(TypedDict):
@@ -55,7 +59,8 @@ def _assistant_text(message: BaseMessage) -> str:
             if isinstance(block, str):
                 parts.append(block)
             elif isinstance(block, dict) and block.get("type") == "text":
-                parts.append(str(block.get("text", "")))
+                piece = block.get("text")
+                parts.append("" if piece is None else str(piece))
         return "".join(parts)
     return str(content)
 
@@ -87,6 +92,11 @@ def build_minimal_graph(config: AgentConfig, model: Runnable) -> Runnable:
     def _call_model(state: _MinimalState) -> dict[str, AgentOutput]:
         raw_messages = state["messages"]
         merged = _merge_system_channel(raw_messages, system_text)
+        if logger.isEnabledFor(logging.DEBUG):
+            logger.debug(
+                "call_model: %d messages after system merge (bodies redacted; BR-007)",
+                len(merged),
+            )
         try:
             ai_message = cast(BaseMessage, model.invoke(merged))
             return {
@@ -95,8 +105,14 @@ def build_minimal_graph(config: AgentConfig, model: Runnable) -> Runnable:
                     completion_status="success",
                 )
             }
-        except Exception:
-            return {"output": AgentOutput(text="", completion_status="error")}
+        except Exception as exc:
+            return {
+                "output": AgentOutput(
+                    text="",
+                    completion_status="error",
+                    errors=(exc,),
+                )
+            }
 
     graph: StateGraph = StateGraph(_MinimalState)
     graph.add_node("call_model", _call_model)

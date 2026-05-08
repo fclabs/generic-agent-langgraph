@@ -32,10 +32,12 @@ def create_agent(
 
     ``tools``
         Optional override for ``config.tools``. When not ``None``, replaces the
-        sequence on ``config`` for validation and for mode-specific graphs. Pairing rules:
+        sequence on ``config`` for validation and for mode-specific graphs.
+        Pairing rules:
 
         * ``agent_mode=\"minimal\"`` — tools must be empty after merge.
-        * ``agent_mode=\"react\"`` — tools must be non-empty after merge (tool-loop graph).
+        * ``agent_mode=\"react\"`` — tools must be non-empty after merge
+          (tool-loop graph).
 
     **Validation** (all ``ValueError``, message names the field)
 

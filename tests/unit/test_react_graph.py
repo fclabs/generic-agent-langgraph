@@ -111,8 +111,9 @@ class _BoundSpy:
 
     def invoke(self, input: Any, config: Any = None, **kwargs: Any) -> Any:
         self._parent.invocations += 1
-        # Match ``build_react_graph`` / minimal graph: single-arg ``invoke(messages)``.
-        # Forwarding ``config`` breaks lightweight stubs that only accept the message list.
+        # Match ``build_react_graph`` / minimal graph: single-arg
+        # ``invoke(messages)``. Forwarding ``config`` breaks lightweight stubs
+        # that only accept the message list.
         return self._bound.invoke(input)
 
     async def ainvoke(self, input: Any, config: Any = None, **kwargs: Any) -> Any:
@@ -131,7 +132,7 @@ def _react_config(**kwargs: Any) -> AgentConfig:
 
 
 def test_max_iterations_cutoff() -> None:
-    """VC-006: low cap + model always requesting tools → max_iterations; BR-006: no reflection."""
+    """VC-006: low cap + always tools → max_iterations; BR-006: no reflection."""
     # Given
     config = _react_config(
         max_react_iterations=1,

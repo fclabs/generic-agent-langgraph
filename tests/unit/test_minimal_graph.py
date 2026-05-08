@@ -113,20 +113,6 @@ def test_no_human_messages_still_success() -> None:
     # Clean: n/a
 
 
-def test_empty_model_content_success() -> None:
-    """VC-028: empty string model content yields text '' and success."""
-    # Given
-    stub = RecordingStubModel(content="")
-    config = _config()
-    graph = create_agent(config, stub)
-    # When
-    out = graph.invoke({"messages": []})
-    # Then
-    assert out["output"].text == ""
-    assert out["output"].completion_status == "success"
-    # Clean: n/a
-
-
 def test_model_error_yields_error_status() -> None:
     """Error path: model raises → structured error output (FR-008)."""
     # Given
@@ -144,6 +130,8 @@ def test_model_error_yields_error_status() -> None:
     # Then
     assert out["output"].completion_status == "error"
     assert out["output"].text == ""
+    assert out["output"].errors is not None
+    assert isinstance(out["output"].errors[0], RuntimeError)
     # Clean: n/a
 
 

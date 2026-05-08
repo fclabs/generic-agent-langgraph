@@ -115,3 +115,11 @@ agent = create_agent(config, model, tools=None)
 When `reflection_instructions` is a non-`None` string (non-empty after strip — see factory validation), the compiled graph may run **one** extra model call after the primary phase **only** if `output.completion_status` is already `"success"` (**BR-006**). The reflection prompt is a `SystemMessage` with the instructions and a `HumanMessage` with the provisional primary assistant text; the Runnable’s final `output.text` is the reflection model’s reply, still with `completion_status="success"` if that call succeeds.
 
 Reflection **does not** run when the primary phase ends with `"max_iterations"` (ReAct) or `"error"`. If the reflection call raises, the run finishes with `completion_status="error"`, `text=""`, and no silent fallback to the primary answer (**BR-006**).
+
+### Logging
+
+Library loggers live under the `generic_agent` namespace (see `generic_agent.logging_config`). **BR-007**: at **INFO** and below, logs must not include full assembled prompts, raw tool arguments, or model response bodies—only safe metadata (counts, static labels) is appropriate. **DEBUG** messages that could relate to message bodies are guarded with `isEnabledFor(DEBUG)` and are documented as redacted; turn DEBUG on only in controlled environments.
+
+### Benchmarks
+
+Minimal-mode orchestration overhead (no network) is checked by `benchmarks/bench_minimal.py` against **NFR-003**; methodology and the declared CI runner class are described in `benchmarks/README.md`.

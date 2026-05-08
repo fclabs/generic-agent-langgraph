@@ -9,6 +9,7 @@ from langchain_core.runnables import Runnable
 
 from generic_agent.config import AgentConfig
 from generic_agent.graphs.minimal import build_minimal_graph
+from generic_agent.graphs.react import build_react_graph
 
 
 def create_agent(
@@ -31,11 +32,10 @@ def create_agent(
 
     ``tools``
         Optional override for ``config.tools``. When not ``None``, replaces the
-        sequence on ``config`` for validation and for mode-specific graphs (ReAct in a
-        later iteration). Pairing rules:
+        sequence on ``config`` for validation and for mode-specific graphs. Pairing rules:
 
         * ``agent_mode=\"minimal\"`` — tools must be empty after merge.
-        * ``agent_mode=\"react\"`` — tools must be non-empty after merge.
+        * ``agent_mode=\"react\"`` — tools must be non-empty after merge (tool-loop graph).
 
     **Validation** (all ``ValueError``, message names the field)
 
@@ -49,20 +49,18 @@ def create_agent(
     **Returns**
 
     A compiled graph exposing ``invoke`` / ``ainvoke`` (and other Runnable methods
-    supported by LangGraph). For ``agent_mode=\"minimal\"``, the result state includes
-    an ``output`` key with :class:`generic_agent.output.AgentOutput`.
+    supported by LangGraph). The result state includes an ``output`` key with
+    :class:`generic_agent.output.AgentOutput` for ``minimal`` and ``react`` modes.
 
     **Raises**
 
-    ``NotImplementedError``
-        If ``agent_mode=\"react\"`` (ReAct graph is implemented in iteration 4).
+    ``ValueError``
+        If ``agent_mode`` is not ``minimal`` or ``react``.
     """
     cfg = replace(config, tools=tuple(tools)) if tools is not None else config
     cfg.validate()
     if cfg.agent_mode == "minimal":
         return build_minimal_graph(cfg, model)
     if cfg.agent_mode == "react":
-        raise NotImplementedError(
-            "agent_mode='react' is not implemented yet (iteration 4)"
-        )
+        return build_react_graph(cfg, model, cfg.tools)
     raise ValueError(f"agent_mode: unsupported value {cfg.agent_mode!r}")

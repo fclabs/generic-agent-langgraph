@@ -21,8 +21,8 @@ class AgentConfig:
     **Agent mode and tools (FR-015)**:
 
     - ``minimal``: ``tools`` must be empty.
-    - ``react``: ``tools`` must be non-empty (ReAct graph is not built until a later
-      iteration; the factory still validates this pairing).
+    - ``react``: ``tools`` must be non-empty (ReAct tool-loop graph in
+      ``generic_agent.graphs.react``).
 
     **``max_react_iterations`` (FR-018)**:
 

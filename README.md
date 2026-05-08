@@ -67,7 +67,7 @@ Use `create_agent(config, model, tools=None)` from `generic_agent.factory` to ob
 
 | Concern | Rule |
 | --- | --- |
-| `agent_mode` | `"minimal"` — single LLM step, no tool nodes. `"react"` — tool loop (graph not implemented until iteration 4; factory still validates tools pairing). |
+| `agent_mode` | `"minimal"` — single LLM step, no tool nodes. `"react"` — LangGraph tool loop with `max_react_iterations` cap (see **ReAct mode** below). |
 | `tools` | **Minimal:** must be empty (or omitted / only empty override). **ReAct:** must be non-empty. Optional `tools=` argument replaces `config.tools` before validation. |
 | `max_react_iterations` | **ReAct:** `None` uses the documented default (50) when the ReAct graph exists; if set, must be between **1** and **500** inclusive. **Minimal:** must be `None` or omitted — any explicit integer is rejected. |
 | `reflection_instructions` | `None` means reflection is off. If not `None`, the value must be non-empty after stripping (whitespace-only strings are rejected). |
@@ -76,3 +76,38 @@ Use `create_agent(config, model, tools=None)` from `generic_agent.factory` to ob
 Validation failures raise `ValueError` whose message names the offending field (for example `role_persona`, `tools`, `max_react_iterations`, `reflection_instructions`).
 
 **Runnable I/O:** invoke with `{"messages": [...]}` using LangChain message types (`SystemMessage`, `HumanMessage`, `AIMessage`, `BaseMessage`). The minimal graph prepends the assembled prompt as a `SystemMessage` at index 0 (replacing any existing system message there). The returned state includes `output` with `text` and `completion_status` (`success`, `max_iterations`, or `error`).
+
+### ReAct mode
+
+When `agent_mode="react"`, `create_agent` builds a compiled graph with an **agent** node (model + `bind_tools`) and a **tools** node. The assembled prompt is merged into a `SystemMessage` at index 0 on every model call, same as minimal mode. Register tools as LangChain `BaseTool` instances or plain callables (wrapped internally).
+
+Example:
+
+```python
+from langchain_core.tools import tool
+from generic_agent.config import AgentConfig
+from generic_agent.factory import create_agent
+
+@tool
+def get_answer() -> str:
+    """Return a fixed answer."""
+    return "42"
+
+config = AgentConfig(
+    agent_mode="react",
+    role_persona="You are a helpful assistant.",
+    tools=(get_answer,),
+    max_react_iterations=20,  # optional; default 50 when omitted
+)
+agent = create_agent(config, model, tools=None)
+```
+
+**Termination (`output.completion_status`):**
+
+| Status | Meaning |
+| --- | --- |
+| `success` | Model returned a final assistant message without further tool calls. |
+| `max_iterations` | The model still requested tools after the configured number of LLM rounds (see `max_react_iterations`). |
+| `error` | The model raised, a tool raised during execution, or an unknown tool was requested. |
+
+Reflection (`reflection_instructions`) is validated at factory time but is not wired into the ReAct graph until a later iteration; iteration-cutoff runs still end with `max_iterations` only.

@@ -1,0 +1,10 @@
+site_name: generic_agent
+site_description: LangGraph-based generic ReAct agent factory
+
+theme:
+  name: readthedocs
+
+strict: true
+
+nav:
+  - Home: index.md

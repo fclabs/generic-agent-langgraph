@@ -14,9 +14,22 @@ AgentMode = Literal["minimal", "react"]
 class AgentConfig:
     """Configuration for building a LangGraph agent Runnable.
 
-    Prompt fields mirror :class:`generic_agent.prompt.PromptConfig` and are validated
-    together via that type inside :meth:`validate` (non-empty ``role_persona`` after
-    strip — FR-002).
+    **Fields** (see README *Factory parameters* for the full integration table):
+
+    - ``agent_mode``: ``\"minimal\"`` or ``\"react\"`` (graph shape).
+    - Prompt sections: ``role_persona`` (required), ``context_background``,
+      ``instructions_task``, ``rules_constraints``, ``output_format``, ``examples``,
+      ``template_mode`` (``\"xml\"`` | ``\"markdown\"``) — same semantics as
+      :class:`generic_agent.prompt.PromptConfig`.
+    - ``tools``: sequence of LangChain tools or callables; validated with
+      ``agent_mode`` (FR-015).
+    - ``max_react_iterations``: ReAct cap; ``None`` → default **50**; **1–500** if
+      set; must be ``None`` in minimal mode (FR-018).
+    - ``reflection_instructions``: ``None`` off; otherwise non-empty after strip
+      (BR-005).
+
+    Prompt fields are validated via :class:`generic_agent.prompt.PromptConfig` inside
+    :meth:`validate` (non-empty ``role_persona`` after strip — FR-002).
 
     **Agent mode and tools (FR-015)**:
 

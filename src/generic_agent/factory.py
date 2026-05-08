@@ -48,6 +48,22 @@ def create_agent(
     * ``agent_mode=\"react\"`` with ``max_react_iterations`` set outside ``[1, 500]``.
     * ``agent_mode=\"minimal\"`` with ``max_react_iterations`` not ``None``.
 
+    **Runnable I/O**
+
+    * **Input:** state dict with a ``messages`` key: a list of LangChain
+      ``BaseMessage`` instances (``SystemMessage``, ``HumanMessage``, ``AIMessage``,
+      etc.). The graph merges the assembled prompt into ``SystemMessage`` at index
+      ``0``, replacing any existing system message there (**FR-009**).
+    * **Output:** result state includes ``output`` as
+      :class:`generic_agent.output.AgentOutput` (``text``, ``completion_status``,
+      optional ``errors``).
+
+    **Concurrency (NFR-007)**
+
+    Concurrent ``invoke`` / ``ainvoke`` on the **same** compiled Runnable instance
+    is **not** guaranteed safe. Callers must **serialize** per-instance calls or use
+    **separate** compiled graphs for parallel work.
+
     **Returns**
 
     A compiled graph exposing ``invoke`` / ``ainvoke`` (and other Runnable methods

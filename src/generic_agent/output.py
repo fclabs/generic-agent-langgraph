@@ -12,14 +12,20 @@ CompletionStatus = Literal["success", "max_iterations", "error"]
 class AgentOutput:
     """Result of invoking a compiled agent Runnable (minimal / ReAct / reflection).
 
-    ``completion_status`` uses the normative vocabulary from the spec: ``success``,
-    ``max_iterations`` (ReAct only), or ``error`` (model/provider failure per
-    BR-004, tool failure, etc.).
+    **``completion_status``** — normative vocabulary (FR-008):
 
-    ``text`` is the final assistant-visible string; it is the empty string when the
-    model returns no textual content (FR-017), never ``None``.
+    - ``\"success\"`` — normal completion; primary phase and reflection (if run)
+      succeeded. Applies to ``minimal`` and ``react``.
+    - ``\"max_iterations\"`` — ReAct iteration cap reached before a terminal assistant
+      message without further tool calls. **``react`` only.**
+    - ``\"error\"`` — model/provider failure (BR-004), tool failure (BR-001),
+      unknown tool, or reflection error (BR-006). Applies to ``minimal`` and
+      ``react``.
 
-    ``errors`` is set on ``completion_status="error"`` to surface the original
+    **``text``** — final assistant-visible string; ``\"\"`` when the model returns no
+    textual content (FR-017), never ``None``.
+
+    **``errors``** — on ``completion_status=\"error\"``, surfaces original
     exception(s) without re-raising from the Runnable (**BR-004**).
     """
 

@@ -41,15 +41,17 @@ _MARKDOWN_HEADINGS = {
 class PromptConfig:
     """Configuration for assembling a system prompt from logical sections.
 
-    Fields map to serialized sections in a fixed order: role first, then (when
-    present) context, instructions, rules, output format, and examples.
+    **Fields** (see README *Prompt configuration*):
 
-    ``role_persona`` is required and must be non-empty after stripping (FR-002).
-    Optional sections are omitted from the serialized output when ``None`` or
-    whitespace-only (BR-002).
+    - ``role_persona`` — required; non-empty after strip (FR-002).
+    - ``context_background``, ``instructions_task``, ``rules_constraints``,
+      ``output_format``, ``examples`` — optional; omitted from output when
+      ``None`` or whitespace-only (BR-002).
+    - ``template_mode`` — ``\"xml\"`` or ``\"markdown\"``; section boundaries per
+      FR-003 (XML element names vs ``##`` headings); see :func:`assemble`.
 
-    ``template_mode`` selects XML element tags vs Markdown ``##`` headings; see
-    :func:`assemble` for the exact XML tag and heading names.
+    Serialized order when present: role → context → instructions → rules →
+    output format → examples.
     """
 
     role_persona: str

@@ -37,3 +37,19 @@ jobs:
         run: uv run python benchmarks/bench_minimal.py
         env:
           UV_OFFLINE: "1"
+
+  docs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.12"
+
+      - name: Sync dependencies
+        run: uv sync --frozen --all-groups
+
+      - name: Build documentation (VC-026)
+        run: uv run mkdocs build --strict

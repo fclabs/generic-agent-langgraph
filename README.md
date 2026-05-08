@@ -18,16 +18,44 @@ uv sync --all-groups
 
 ## Tests
 
-Run the offline test suite (real-LLM tests are opt-in and excluded by default):
+Run the offline test suite. Real-LLM tests under `tests/integration_real` are
+ignored during default collection unless `GENERIC_AGENT_REAL_LLM=1` is set:
 
 ```bash
 uv run pytest
 ```
 
-To run tests marked `real_llm`, set `GENERIC_AGENT_REAL_LLM` and override default marker selection, for example:
+### Running Real-LLM Tests
+
+Real-LLM tests call provider APIs and can incur cost. Run them intentionally,
+preferably one file at a time, with provider-side spend limits or a low-quota key.
+
+Install provider adapters:
 
 ```bash
-GENERIC_AGENT_REAL_LLM=1 uv run pytest -m real_llm -o addopts=
+uv sync --group integration
+```
+
+Required environment:
+
+```bash
+export GENERIC_AGENT_REAL_LLM=1
+export GENERIC_AGENT_PROVIDER=openai        # openai or anthropic
+export GENERIC_AGENT_MODEL=gpt-4o-mini      # choose an available chat model
+export GENERIC_AGENT_API_KEY=...            # or OPENAI_API_KEY / ANTHROPIC_API_KEY
+```
+
+Optional environment:
+
+- `GENERIC_AGENT_TEMPERATURE` defaults to `0`.
+- `GENERIC_AGENT_BASE_URL` is passed to the OpenAI adapter for compatible endpoints.
+
+Run a scenario:
+
+```bash
+GENERIC_AGENT_REAL_LLM=1 uv run pytest tests/integration_real/test_scenario_minimal.py
+GENERIC_AGENT_REAL_LLM=1 uv run pytest tests/integration_real/test_scenario_react.py
+GENERIC_AGENT_REAL_LLM=1 uv run pytest tests/integration_real/test_scenario_reflection.py
 ```
 
 ## Prompt configuration

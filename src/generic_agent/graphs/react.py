@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Annotated, Any, Literal, Sequence, TypedDict, cast
+from typing import Annotated, Any, Sequence, TypedDict, cast
 
 from langchain_core.messages import AIMessage, BaseMessage, ToolMessage
 from langchain_core.runnables import Runnable
@@ -13,6 +13,11 @@ from typing_extensions import NotRequired
 
 from generic_agent.config import AgentConfig
 from generic_agent.graphs.minimal import _assistant_text, _merge_system_channel
+from generic_agent.graphs.reflection import (
+    REFLECT_NODE,
+    maybe_add_reflection,
+    reflection_exit_target,
+)
 from generic_agent.output import AgentOutput
 from generic_agent.prompt import assemble
 
@@ -103,8 +108,8 @@ def build_react_graph(
       is empty or missing (FR-017).
     * ``completion_status="max_iterations"`` — after a model turn that still requests
       tools, the number of completed LLM rounds reaches ``max_react_iterations`` (or the
-      default 50 when the field is ``None``). Reflection is not part of this iteration;
-      a later iteration may run reflection only on ``success`` (BR-006).
+      default 50 when the field is ``None``). Reflection does not run on this path
+      (BR-006).
     * ``completion_status="error"`` — the model invocation raises, or a tool raises
       during execution (BR-001, BR-004). Exceptions are not re-raised from the Runnable;
       the graph returns structured output with ``text=""`` (same pattern as minimal
@@ -173,28 +178,35 @@ def build_react_graph(
     def _run_tools(state: _ReActState) -> dict[str, Any]:
         return _dispatch_tool_calls(state, tools_map)
 
-    def _route_after_model(state: _ReActState) -> Literal["tools", "__end__"]:
-        if state.get("output") is not None:
-            return "__end__"
-        return "tools"
+    def _route_after_model(state: _ReActState) -> Any:
+        if state.get("output") is None:
+            return "tools"
+        return reflection_exit_target(config, state)
 
-    def _route_after_tools(state: _ReActState) -> Literal["agent", "__end__"]:
-        if state.get("output") is not None:
-            return "__end__"
-        return "agent"
+    def _route_after_tools(state: _ReActState) -> Any:
+        if state.get("output") is None:
+            return "agent"
+        return reflection_exit_target(config, state)
+
+    _agent_branch: dict[Any, Any] = {"tools": "tools", END: END}
+    _tools_branch: dict[Any, Any] = {"agent": "agent", END: END}
+    if config.reflection_instructions is not None:
+        _agent_branch[REFLECT_NODE] = REFLECT_NODE
+        _tools_branch[REFLECT_NODE] = REFLECT_NODE
 
     graph: StateGraph = StateGraph(_ReActState)
     graph.add_node("agent", _call_model)
     graph.add_node("tools", _run_tools)
+    maybe_add_reflection(graph, config, model)
     graph.add_edge(START, "agent")
     graph.add_conditional_edges(
         "agent",
         _route_after_model,
-        {"tools": "tools", "__end__": END},
+        _agent_branch,
     )
     graph.add_conditional_edges(
         "tools",
         _route_after_tools,
-        {"agent": "agent", "__end__": END},
+        _tools_branch,
     )
     return graph.compile()

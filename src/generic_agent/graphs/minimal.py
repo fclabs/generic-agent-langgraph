@@ -9,11 +9,12 @@ from typing import Annotated, Any, Sequence, TypedDict, cast
 
 from langchain_core.messages import AIMessage, BaseMessage, SystemMessage
 from langchain_core.runnables import Runnable
-from langgraph.graph import END, START, StateGraph
+from langgraph.graph import START, StateGraph
 from langgraph.graph.message import add_messages
 from typing_extensions import NotRequired
 
 from generic_agent.config import AgentConfig
+from generic_agent.graphs.reflection import maybe_add_reflection
 from generic_agent.output import AgentOutput
 from generic_agent.prompt import assemble
 
@@ -74,6 +75,10 @@ def build_minimal_graph(config: AgentConfig, model: Runnable) -> Runnable:
     no usable string content; ``completion_status`` remains ``success`` if no
     exception occurred.
 
+    **Reflection** (FR-010 / BR-006): when ``reflection_instructions`` is set on
+    ``config``, a second model step may run after ``success``; see
+    :func:`generic_agent.graphs.reflection.maybe_add_reflection`.
+
     Role and optional prompt sections appear only in the system message, not in
     ``HumanMessage`` turns (FR-009).
     """
@@ -96,5 +101,5 @@ def build_minimal_graph(config: AgentConfig, model: Runnable) -> Runnable:
     graph: StateGraph = StateGraph(_MinimalState)
     graph.add_node("call_model", _call_model)
     graph.add_edge(START, "call_model")
-    graph.add_edge("call_model", END)
+    maybe_add_reflection(graph, config, model, minimal_post_node="call_model")
     return graph.compile()

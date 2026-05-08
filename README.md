@@ -60,3 +60,19 @@ Optional fields that are `None` or whitespace-only are omitted from the output (
 **Markdown** (`template_mode="markdown"`): present sections only, in the same order, as `## Role`, `## Context`, `## Instructions`, `## Rules`, `## Output Format`, and `## Examples`, with a blank line between sections.
 
 Use `assemble(config)` to produce the final string.
+
+## Factory parameters
+
+Use `create_agent(config, model, tools=None)` from `generic_agent.factory` to obtain a compiled LangGraph `Runnable` (see `AgentConfig` in `generic_agent.config`).
+
+| Concern | Rule |
+| --- | --- |
+| `agent_mode` | `"minimal"` — single LLM step, no tool nodes. `"react"` — tool loop (graph not implemented until iteration 4; factory still validates tools pairing). |
+| `tools` | **Minimal:** must be empty (or omitted / only empty override). **ReAct:** must be non-empty. Optional `tools=` argument replaces `config.tools` before validation. |
+| `max_react_iterations` | **ReAct:** `None` uses the documented default (50) when the ReAct graph exists; if set, must be between **1** and **500** inclusive. **Minimal:** must be `None` or omitted — any explicit integer is rejected. |
+| `reflection_instructions` | `None` means reflection is off. If not `None`, the value must be non-empty after stripping (whitespace-only strings are rejected). |
+| Prompt fields | Same as `PromptConfig`: `role_persona` (required, non-empty after strip), optional sections, and `template_mode` (`xml` or `markdown`). |
+
+Validation failures raise `ValueError` whose message names the offending field (for example `role_persona`, `tools`, `max_react_iterations`, `reflection_instructions`).
+
+**Runnable I/O:** invoke with `{"messages": [...]}` using LangChain message types (`SystemMessage`, `HumanMessage`, `AIMessage`, `BaseMessage`). The minimal graph prepends the assembled prompt as a `SystemMessage` at index 0 (replacing any existing system message there). The returned state includes `output` with `text` and `completion_status` (`success`, `max_iterations`, or `error`).

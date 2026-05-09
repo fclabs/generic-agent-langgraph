@@ -1,6 +1,6 @@
 """Factory and AgentConfig validation.
 
-VC-001, VC-008, VC-011, VC-023, VC-027, VC-029, VC-030.
+VC-001, VC-008, VC-011, VC-023, VC-027, VC-029, VC-030, VC-101 to VC-107.
 """
 
 from __future__ import annotations
@@ -8,6 +8,7 @@ from __future__ import annotations
 from typing import Any
 
 import pytest
+from langchain_core.messages import AIMessage
 
 from generic_agent.config import AgentConfig
 from generic_agent.factory import create_agent
@@ -125,3 +126,130 @@ def test_factory_tools_override_merges_before_validation() -> None:
     # When / Then: override to empty triggers VC-023
     with pytest.raises(ValueError, match="tools"):
         create_agent(config, object(), tools=[])
+
+
+def test_validate_rejects_auto_before_resolution() -> None:
+    """``agent_mode=\"auto\"`` must be resolved via ``create_agent``, not raw validate."""
+    # Given
+    config = AgentConfig(agent_mode="auto", role_persona="You are a helpful assistant.")
+    # When / Then
+    with pytest.raises(ValueError, match="agent_mode"):
+        config.validate()
+    # Clean: n/a
+
+
+def test_vc101_auto_mode_minimal_returns_runnable() -> None:
+    """VC-101: auto + empty tools resolves to minimal; factory succeeds."""
+    # Given
+    class StubModel:
+        def invoke(self, messages: object) -> object:
+            return AIMessage(content="ok")
+
+        async def ainvoke(self, messages: object) -> object:
+            return self.invoke(messages)
+
+    config = AgentConfig(
+        agent_mode="auto",
+        role_persona="You are a helpful assistant.",
+        tools=(),
+    )
+    # When
+    runnable = create_agent(config, StubModel())
+    # Then
+    assert callable(getattr(runnable, "invoke", None))
+    assert callable(getattr(runnable, "ainvoke", None))
+    # Clean: n/a
+
+
+def test_vc102_auto_mode_react_returns_runnable() -> None:
+    """VC-102: auto + non-empty tools resolves to react; factory succeeds."""
+    # Given
+    class StubModel:
+        def bind_tools(self, tools: object) -> StubModel:
+            return self
+
+        def invoke(self, messages: object) -> object:
+            return AIMessage(content="direct")
+
+        async def ainvoke(self, messages: object) -> object:
+            return self.invoke(messages)
+
+    def t() -> None:
+        """Stub tool for ReAct."""
+        return None
+
+    config = AgentConfig(
+        agent_mode="auto",
+        role_persona="R",
+        tools=[t],
+    )
+    # When
+    runnable = create_agent(config, StubModel())
+    # Then
+    assert callable(getattr(runnable, "invoke", None))
+    # Clean: n/a
+
+
+def test_vc105_auto_resolved_minimal_rejects_max_iterations() -> None:
+    """VC-105: auto → minimal must reject explicit max_react_iterations."""
+    # Given
+    config = AgentConfig(
+        agent_mode="auto",
+        role_persona="p",
+        tools=(),
+        max_react_iterations=10,
+    )
+    # When / Then
+    with pytest.raises(ValueError, match="max_react_iterations"):
+        create_agent(config, object())
+    # Clean: n/a
+
+
+def test_vc106_auto_tools_override_to_minimal() -> None:
+    """VC-106: auto uses merged tools — override empty yields minimal."""
+    # Given
+    class StubModel:
+        def invoke(self, messages: object) -> object:
+            return AIMessage(content="solo")
+
+        async def ainvoke(self, messages: object) -> object:
+            return self.invoke(messages)
+
+    def t() -> None:
+        return None
+
+    config = AgentConfig(agent_mode="auto", role_persona="p", tools=[t])
+    # When
+    runnable = create_agent(config, StubModel(), tools=())
+    out = runnable.invoke({"messages": []})
+    # Then
+    assert out["output"].completion_status == "success"
+    assert out["output"].text == "solo"
+    # Clean: n/a
+
+
+def test_vc107_auto_tools_override_to_react() -> None:
+    """VC-107: auto + config empty tools + override with tools → react."""
+    # Given
+    class StubModel:
+        def bind_tools(self, tools: object) -> StubModel:
+            return self
+
+        def invoke(self, messages: object) -> object:
+            return AIMessage(content="direct")
+
+        async def ainvoke(self, messages: object) -> object:
+            return self.invoke(messages)
+
+    def t() -> None:
+        """Stub tool for ReAct."""
+        return None
+
+    config = AgentConfig(agent_mode="auto", role_persona="p", tools=())
+    # When
+    runnable = create_agent(config, StubModel(), tools=[t])
+    out = runnable.invoke({"messages": []})
+    # Then
+    assert out["output"].completion_status == "success"
+    assert out["output"].text == "direct"
+    # Clean: n/a

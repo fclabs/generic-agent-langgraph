@@ -12,6 +12,16 @@ from generic_agent.graphs.minimal import build_minimal_graph
 from generic_agent.graphs.react import build_react_graph
 
 
+def _resolve_auto_mode(config: AgentConfig) -> AgentConfig:
+    """Map ``agent_mode=\"auto\"`` to concrete minimal/react from effective tools."""
+    if config.agent_mode != "auto":
+        return config
+    return replace(
+        config,
+        agent_mode="react" if len(config.tools) > 0 else "minimal",
+    )
+
+
 def create_agent(
     config: AgentConfig,
     model: Runnable,
@@ -24,6 +34,9 @@ def create_agent(
     ``config``
         Agent and prompt settings. Validated before any graph is built. Prompt fields
         follow :class:`generic_agent.prompt.PromptConfig`; see :class:`AgentConfig`.
+        When ``agent_mode`` is ``\"auto\"``, it is resolved to ``\"minimal\"`` if
+        effective ``tools`` (after optional override) is empty, otherwise
+        ``\"react\"``, then validated like an explicit mode.
 
     ``model``
         Injected chat model (or any :class:`~langchain_core.runnables.Runnable`) that
@@ -35,6 +48,8 @@ def create_agent(
         sequence on ``config`` for validation and for mode-specific graphs.
         Pairing rules:
 
+        * ``agent_mode=\"auto\"`` — resolved from effective ``tools`` (empty →
+          ``minimal``, non-empty → ``react``), then the rules below apply.
         * ``agent_mode=\"minimal\"`` — tools must be empty after merge.
         * ``agent_mode=\"react\"`` — tools must be non-empty after merge
           (tool-loop graph).
@@ -73,9 +88,12 @@ def create_agent(
     **Raises**
 
     ``ValueError``
-        If ``agent_mode`` is not ``minimal`` or ``react``.
+        If validation fails after merge and ``agent_mode`` resolution; the
+        message names the offending field (see **Validation**). Direct
+        :meth:`AgentConfig.validate` on ``agent_mode=\"auto\"`` is unsupported.
     """
     cfg = replace(config, tools=tuple(tools)) if tools is not None else config
+    cfg = _resolve_auto_mode(cfg)
     cfg.validate()
     if cfg.agent_mode == "minimal":
         return build_minimal_graph(cfg, model)

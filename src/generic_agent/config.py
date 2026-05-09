@@ -7,7 +7,7 @@ from typing import Any, Literal, Sequence
 
 from generic_agent.prompt import PromptConfig, TemplateMode
 
-AgentMode = Literal["minimal", "react"]
+AgentMode = Literal["minimal", "react", "auto"]
 
 
 @dataclass
@@ -16,7 +16,11 @@ class AgentConfig:
 
     **Fields** (see README *Factory parameters* for the full integration table):
 
-    - ``agent_mode``: ``\"minimal\"`` or ``\"react\"`` (graph shape).
+    - ``agent_mode``: ``\"minimal\"``, ``\"react\"``, or ``\"auto\"`` (graph shape).
+      Use ``\"auto\"`` to pick **minimal** when effective ``tools`` is empty after merge,
+      and **react** when non-empty (:func:`generic_agent.factory.create_agent` resolves
+      this before validation). Calling :meth:`validate` on ``\"auto\"`` raises
+      ``ValueError`` naming ``agent_mode``.
     - Prompt sections: ``role_persona`` (required), ``context_background``,
       ``instructions_task``, ``rules_constraints``, ``output_format``, ``examples``,
       ``template_mode`` (``\"xml\"`` | ``\"markdown\"``) — same semantics as
@@ -84,6 +88,8 @@ class AgentConfig:
         """Raise ``ValueError`` naming the field if configuration is invalid."""
         # ``dataclasses.replace`` bypasses ``__post_init__``; keep ``tools`` normalized.
         self.tools = tuple(self.tools)
+        if self.agent_mode == "auto":
+            raise ValueError("agent_mode")
         # FR-002 / VC-001 — delegate to PromptConfig for role_persona message
         self.to_prompt_config()
 

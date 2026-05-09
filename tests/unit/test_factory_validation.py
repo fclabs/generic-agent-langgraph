@@ -139,7 +139,11 @@ def test_validate_rejects_auto_before_resolution() -> None:
 
 
 def test_vc101_auto_mode_minimal_returns_runnable() -> None:
-    """VC-101: auto + empty tools resolves to minimal; factory succeeds."""
+    """VC-101: auto + empty tools resolves to minimal; factory succeeds.
+
+    FR-106 / VC-108: ``create_agent`` resolves ``agent_mode`` before validation;
+    observable dispatch matches explicit ``minimal`` (same as VC-016-style tests).
+    """
     # Given
     class StubModel:
         def invoke(self, messages: object) -> object:

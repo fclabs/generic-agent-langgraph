@@ -28,10 +28,9 @@ def _missing_prerequisite_reason() -> str | None:
         return "GENERIC_AGENT_MODEL is required for real LLM integration tests"
     provider = _provider()
     key_env = _provider_key_env(provider)
-    if not (os.environ.get("GENERIC_AGENT_API_KEY") or os.environ.get(key_env)):
+    if not os.environ.get(key_env):
         return (
-            "GENERIC_AGENT_API_KEY or "
-            f"{key_env} is required for {provider!r} real LLM integration tests"
+            f"{key_env} must be set for {provider!r} real LLM integration tests"
         )
     return None
 
@@ -49,7 +48,6 @@ def build_chat_model_from_env() -> Any:
     """Build a LangChain chat model from env without coupling graph code to vendors."""
     provider = _provider()
     model = os.environ["GENERIC_AGENT_MODEL"]
-    api_key = os.environ.get("GENERIC_AGENT_API_KEY")
     temperature = float(os.environ.get("GENERIC_AGENT_TEMPERATURE", "0"))
     base_url = os.environ.get("GENERIC_AGENT_BASE_URL")
 
@@ -58,18 +56,17 @@ def build_chat_model_from_env() -> Any:
             from langchain_openai import ChatOpenAI
         except ImportError as exc:
             raise pytest.UsageError(
-                "Install integration dependencies with "
-                "`uv sync --group integration` to use provider 'openai'."
+                "Install dev dependencies (LangChain OpenAI) with "
+                "`uv sync --all-groups` to use provider 'openai'."
             ) from exc
 
         kwargs: dict[str, Any] = {
             "model": model,
             "temperature": temperature,
         }
-        if api_key:
-            kwargs["api_key"] = api_key
         if base_url:
             kwargs["base_url"] = base_url
+        # OPENAI_API_KEY is read by the client when not passed explicitly
         return ChatOpenAI(**kwargs)
 
     if provider == "anthropic":
@@ -77,16 +74,15 @@ def build_chat_model_from_env() -> Any:
             from langchain_anthropic import ChatAnthropic
         except ImportError as exc:
             raise pytest.UsageError(
-                "Install integration dependencies with "
-                "`uv sync --group integration` to use provider 'anthropic'."
+                "Install dev dependencies (LangChain Anthropic) with "
+                "`uv sync --all-groups` to use provider 'anthropic'."
             ) from exc
 
         kwargs = {
             "model": model,
             "temperature": temperature,
         }
-        if api_key:
-            kwargs["api_key"] = api_key
+        # ANTHROPIC_API_KEY is read by the client when not passed explicitly
         return ChatAnthropic(**kwargs)
 
     raise pytest.UsageError(

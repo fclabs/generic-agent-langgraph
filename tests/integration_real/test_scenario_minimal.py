@@ -15,7 +15,7 @@ def test_real_llm_minimal_single_call(counting_chat_model_factory) -> None:
     # Given
     model = counting_chat_model_factory()
     config = AgentConfig(
-        agent_mode="minimal",
+        agent_mode="auto",
         role_persona="You are a concise factual assistant.",
         instructions_task="Answer directly in one short sentence.",
     )

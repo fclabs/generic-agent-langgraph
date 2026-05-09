@@ -1,4 +1,7 @@
-"""ReAct graph behavior (VC-006, VC-009, VC-013, VC-015, VC-017)."""
+"""ReAct graph behavior (VC-006, VC-009, VC-013, VC-015, VC-017).
+
+Compiled graphs are built via :func:`generic_agent.factory.create_agent`.
+"""
 
 from __future__ import annotations
 
@@ -9,7 +12,6 @@ from langchain_core.tools import tool
 
 from generic_agent.config import AgentConfig
 from generic_agent.factory import create_agent
-from generic_agent.graphs.react import build_react_graph
 
 
 @tool
@@ -111,7 +113,7 @@ class _BoundSpy:
 
     def invoke(self, input: Any, config: Any = None, **kwargs: Any) -> Any:
         self._parent.invocations += 1
-        # Match ``build_react_graph`` / minimal graph: single-arg
+        # Match ReAct / minimal graph stubs: single-arg
         # ``invoke(messages)``. Forwarding ``config`` breaks lightweight stubs
         # that only accept the message list.
         return self._bound.invoke(input)
@@ -165,10 +167,10 @@ def test_step_counts() -> None:
     # Given
     spy0 = _ModelSpy(_TerminalOnlyModel())
     cfg0 = _react_config()
-    g0 = build_react_graph(cfg0, spy0, cfg0.tools)
+    g0 = create_agent(cfg0, spy0)
     spy1 = _ModelSpy(_OneToolThenTerminalModel())
     cfg1 = _react_config()
-    g1 = build_react_graph(cfg1, spy1, cfg1.tools)
+    g1 = create_agent(cfg1, spy1)
     # When
     g0.invoke({"messages": [HumanMessage(content="a")]})
     g1.invoke({"messages": [HumanMessage(content="b")]})
@@ -184,8 +186,8 @@ def test_graph_shape_determinism() -> None:
     stub = _TerminalOnlyModel()
     config = _react_config(max_react_iterations=3)
     # When
-    g1 = build_react_graph(config, stub, config.tools)
-    g2 = build_react_graph(config, stub, config.tools)
+    g1 = create_agent(config, stub)
+    g2 = create_agent(config, stub)
     # Then
     gr1, gr2 = g1.get_graph(), g2.get_graph()
     assert set(gr1.nodes.keys()) == set(gr2.nodes.keys())
@@ -199,8 +201,8 @@ def test_multi_instance_independence() -> None:
     spy_a = _ModelSpy(_TerminalOnlyModel())
     spy_b = _ModelSpy(_TerminalOnlyModel())
     cfg = _react_config()
-    ga = build_react_graph(cfg, spy_a, cfg.tools)
-    gb = build_react_graph(cfg, spy_b, cfg.tools)
+    ga = create_agent(cfg, spy_a)
+    gb = create_agent(cfg, spy_b)
     # When
     ga.invoke({"messages": []})
     gb.invoke({"messages": []})

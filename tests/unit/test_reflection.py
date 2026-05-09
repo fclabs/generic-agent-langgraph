@@ -1,4 +1,7 @@
-"""Optional reflection after primary success (VC-007, VC-015, BR-006)."""
+"""Optional reflection after primary success (VC-007, VC-015, BR-006).
+
+Compiled graphs are built via :func:`generic_agent.factory.create_agent`.
+"""
 
 from __future__ import annotations
 
@@ -8,8 +11,7 @@ from langchain_core.messages import AIMessage, HumanMessage
 from langchain_core.tools import tool
 
 from generic_agent.config import AgentConfig
-from generic_agent.graphs.minimal import build_minimal_graph
-from generic_agent.graphs.react import build_react_graph
+from generic_agent.factory import create_agent
 
 
 class _MinimalModelSpy:
@@ -145,7 +147,7 @@ def test_reflection_runs_on_success() -> None:
     inner = _TwoPhaseStub()
     spy = _MinimalModelSpy(inner)
     cfg = _minimal_cfg(reflection_instructions="Improve brevity.")
-    g = build_minimal_graph(cfg, spy)
+    g = create_agent(cfg, spy)
     # When
     out = g.invoke({"messages": [HumanMessage(content="hi")]})
     # Then
@@ -162,8 +164,8 @@ def test_react_reflection_adds_one_delegation() -> None:
     cfg_reflect = _react_cfg(reflection_instructions="Polish the answer.")
     spy_plain = _ReactModelSpy(_TerminalOnlyModel())
     spy_reflect = _ReactModelSpy(_TerminalOnlyModel())
-    g_plain = build_react_graph(cfg_plain, spy_plain, cfg_plain.tools)
-    g_reflect = build_react_graph(cfg_reflect, spy_reflect, cfg_reflect.tools)
+    g_plain = create_agent(cfg_plain, spy_plain)
+    g_reflect = create_agent(cfg_reflect, spy_reflect)
     # When
     g_plain.invoke({"messages": [HumanMessage(content="a")]})
     g_reflect.invoke({"messages": [HumanMessage(content="a")]})
@@ -183,8 +185,8 @@ def test_reflection_skipped_on_max_iterations() -> None:
     )
     spy_off = _ReactModelSpy(_AlwaysToolCallModel())
     spy_on = _ReactModelSpy(_AlwaysToolCallModel())
-    g_off = build_react_graph(cfg_off, spy_off, cfg_off.tools)
-    g_on = build_react_graph(cfg_on, spy_on, cfg_on.tools)
+    g_off = create_agent(cfg_off, spy_off)
+    g_on = create_agent(cfg_on, spy_on)
     # When
     o_off = g_off.invoke({"messages": [HumanMessage(content="x")]})
     o_on = g_on.invoke({"messages": [HumanMessage(content="x")]})
@@ -206,8 +208,8 @@ def test_reflection_skipped_on_error() -> None:
     )
     spy_off = _ReactModelSpy(_AlwaysToolCallModel("_exploding_tool"))
     spy_on = _ReactModelSpy(_AlwaysToolCallModel("_exploding_tool"))
-    g_off = build_react_graph(cfg_off, spy_off, cfg_off.tools)
-    g_on = build_react_graph(cfg_on, spy_on, cfg_on.tools)
+    g_off = create_agent(cfg_off, spy_off)
+    g_on = create_agent(cfg_on, spy_on)
     # When
     o_off = g_off.invoke({"messages": [HumanMessage(content="x")]})
     o_on = g_on.invoke({"messages": [HumanMessage(content="x")]})
@@ -224,7 +226,7 @@ def test_reflection_raises_yields_error_status() -> None:
     inner = _FirstOkSecondRaises()
     spy = _MinimalModelSpy(inner)
     cfg = _minimal_cfg(reflection_instructions="Critique the draft.")
-    g = build_minimal_graph(cfg, spy)
+    g = create_agent(cfg, spy)
     # When
     out = g.invoke({"messages": [HumanMessage(content="q")]})
     # Then

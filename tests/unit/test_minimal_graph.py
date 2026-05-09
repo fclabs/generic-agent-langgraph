@@ -1,4 +1,7 @@
-"""Minimal-mode graph behavior (VC-016, VC-017, VC-024, VC-028)."""
+"""Minimal-mode graph behavior (VC-016, VC-017, VC-024, VC-028).
+
+Compiled graphs are built via :func:`generic_agent.factory.create_agent`.
+"""
 
 from __future__ import annotations
 
@@ -9,7 +12,6 @@ from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
 
 from generic_agent.config import AgentConfig
 from generic_agent.factory import create_agent
-from generic_agent.graphs.minimal import build_minimal_graph
 
 
 class RecordingStubModel:
@@ -44,7 +46,7 @@ def test_system_message_channel() -> None:
         instructions_task="Do the secret task.",
         context_background="CTX",
     )
-    graph = build_minimal_graph(config, stub)
+    graph = create_agent(config, stub)
     user_text = "What is the weather?"
     # When
     graph.invoke({"messages": [HumanMessage(content=user_text)]})
@@ -66,7 +68,7 @@ def test_system_message_replaces_existing_at_index_zero() -> None:
     # Given
     stub = RecordingStubModel()
     config = _config(role_persona="NewSys")
-    graph = build_minimal_graph(config, stub)
+    graph = create_agent(config, stub)
     # When
     graph.invoke(
         {
@@ -90,8 +92,8 @@ def test_empty_graph_shape() -> None:
     stub = RecordingStubModel()
     config = _config()
     # When
-    g1 = build_minimal_graph(config, stub)
-    g2 = build_minimal_graph(config, stub)
+    g1 = create_agent(config, stub)
+    g2 = create_agent(config, stub)
     # Then
     gr1, gr2 = g1.get_graph(), g2.get_graph()
     assert set(gr1.nodes.keys()) == set(gr2.nodes.keys())

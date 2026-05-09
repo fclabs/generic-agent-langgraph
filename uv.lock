@@ -220,13 +220,11 @@ dependencies = [
 
 [package.dev-dependencies]
 dev = [
+    { name = "langchain-anthropic" },
+    { name = "langchain-openai" },
     { name = "mkdocs" },
     { name = "pytest" },
     { name = "ruff" },
-]
-integration = [
-    { name = "langchain-anthropic" },
-    { name = "langchain-openai" },
 ]
 
 [package.metadata]
@@ -237,13 +235,11 @@ requires-dist = [
 
 [package.metadata.requires-dev]
 dev = [
+    { name = "langchain-anthropic", specifier = ">=1.4.3" },
+    { name = "langchain-openai", specifier = ">=1.2.1" },
     { name = "mkdocs", specifier = ">=1.6" },
     { name = "pytest", specifier = ">=8.0" },
     { name = "ruff", specifier = ">=0.4" },
-]
-integration = [
-    { name = "langchain-anthropic", specifier = ">=1.4.3" },
-    { name = "langchain-openai", specifier = ">=1.2.1" },
 ]
 
 [[package]]

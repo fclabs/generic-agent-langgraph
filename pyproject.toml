@@ -18,8 +18,6 @@ dev = [
     "pytest>=8.0",
     "ruff>=0.4",
     "mkdocs>=1.6",
-]
-integration = [
     "langchain-anthropic>=1.4.3",
     "langchain-openai>=1.2.1",
 ]

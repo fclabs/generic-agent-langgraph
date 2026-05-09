@@ -44,10 +44,10 @@ uv run pytest
 Real-LLM tests call provider APIs and can incur cost. Run them intentionally,
 preferably one file at a time, with provider-side spend limits or a low-quota key.
 
-Install provider adapters:
+Install dev dependencies (includes LangChain OpenAI and Anthropic adapters used by real-LLM tests):
 
 ```bash
-uv sync --group integration
+uv sync --all-groups
 ```
 
 Required environment:
@@ -56,7 +56,8 @@ Required environment:
 export GENERIC_AGENT_REAL_LLM=1
 export GENERIC_AGENT_PROVIDER=openai        # openai or anthropic
 export GENERIC_AGENT_MODEL=gpt-4o-mini      # choose an available chat model
-export GENERIC_AGENT_API_KEY=...            # or OPENAI_API_KEY / ANTHROPIC_API_KEY
+export OPENAI_API_KEY=...                   # native key for OpenAI
+# For Anthropic: GENERIC_AGENT_PROVIDER=anthropic and ANTHROPIC_API_KEY=...
 ```
 
 Optional environment:
@@ -113,7 +114,7 @@ Use `create_agent(config, model, tools=None)` from `generic_agent.factory` to ob
 
 | Field | Purpose |
 | --- | --- |
-| `agent_mode` | `"minimal"` — single LLM step, no tool nodes. `"react"` — LangGraph tool loop with `max_react_iterations` cap. |
+| `agent_mode` | `"minimal"` — single LLM step, no tool nodes. `"react"` — LangGraph tool loop with `max_react_iterations` cap. `"auto"` — resolved to `"minimal"` when effective `tools` is empty, `"react"` when non-empty (after optional `tools=` override). Calling `AgentConfig.validate()` directly with `"auto"` raises `ValueError`; resolution happens inside `create_agent`. |
 | `role_persona` | Required; non-empty after strip (same as `PromptConfig`). |
 | `context_background` | Optional; merged into assembled prompt when set. |
 | `instructions_task` | Optional. |
@@ -127,7 +128,7 @@ Use `create_agent(config, model, tools=None)` from `generic_agent.factory` to ob
 
 | Concern | Rule |
 | --- | --- |
-| `agent_mode` vs `tools` | **`minimal`:** `tools` must be empty (or omitted). **`react`:** `tools` must be non-empty after validation. Optional `tools=` argument to `create_agent` **replaces** `config.tools` before validation. |
+| `agent_mode` vs `tools` | **`minimal`:** `tools` must be empty (or omitted). **`react`:** `tools` must be non-empty after validation. **`auto`:** effective `tools` (after optional override) determines the resolved mode — empty → `minimal`, non-empty → `react` — then the same rules apply. Optional `tools=` argument to `create_agent` **replaces** `config.tools` before mode resolution and validation. |
 | `max_react_iterations` | **ReAct:** `None` uses default **50**; otherwise **1–500**. **Minimal:** any explicit non-`None` value is rejected. |
 | `reflection_instructions` | Whitespace-only strings are rejected when not `None`. |
 
@@ -212,7 +213,7 @@ Minimal-mode orchestration overhead (no network) is checked by `benchmarks/bench
 
 For maintainers and consumers, published docs cover:
 
-- [x] Factory parameters (all `AgentConfig` fields; `agent_mode` / `tools` pairing)
+- [x] Factory parameters (all `AgentConfig` fields; `agent_mode` explicit / auto / `tools` pairing and merge order)
 - [x] Message schema and `SystemMessage` at index 0 (FR-009)
 - [x] Tool contract (registration, naming, schema, ReAct execution)
 - [x] XML vs Markdown selection (`template_mode`)

@@ -12,38 +12,6 @@ def _provider() -> str:
     return os.environ.get("GENERIC_AGENT_PROVIDER", "openai").strip().lower()
 
 
-def _provider_key_env(provider: str) -> str:
-    if provider == "anthropic":
-        return "ANTHROPIC_API_KEY"
-    return "OPENAI_API_KEY"
-
-
-def _missing_prerequisite_reason() -> str | None:
-    if os.environ.get("GENERIC_AGENT_REAL_LLM") != "1":
-        return (
-            "GENERIC_AGENT_REAL_LLM=1 not set; "
-            "real LLM integration tests are opt-in"
-        )
-    if not os.environ.get("GENERIC_AGENT_MODEL"):
-        return "GENERIC_AGENT_MODEL is required for real LLM integration tests"
-    provider = _provider()
-    key_env = _provider_key_env(provider)
-    if not os.environ.get(key_env):
-        return (
-            f"{key_env} must be set for {provider!r} real LLM integration tests"
-        )
-    return None
-
-
-def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
-    reason = _missing_prerequisite_reason()
-    if reason is None:
-        return
-    skip_real = pytest.mark.skip(reason=reason)
-    for item in items:
-        item.add_marker(skip_real)
-
-
 def build_chat_model_from_env() -> Any:
     """Build a LangChain chat model from env without coupling graph code to vendors."""
     provider = _provider()

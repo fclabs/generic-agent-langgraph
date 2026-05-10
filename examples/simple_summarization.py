@@ -1,4 +1,15 @@
-"""Example: single-shot summarization (minimal / auto, no tools)."""
+"""Example: single-shot summarization (minimal / auto, no tools).
+
+LangSmith tracing (required when running with a live key):
+Load the following from the same ``.env`` file as your provider API key::
+
+    LANGCHAIN_TRACING_V2=true
+    LANGCHAIN_API_KEY=ls__...
+    LANGCHAIN_PROJECT=generic-agent-dev
+    # LANGCHAIN_ENDPOINT=https://api.smith.langchain.com  # omit for default SaaS
+
+See README.md — LangSmith tracing for the full variable table.
+"""
 
 from __future__ import annotations
 

@@ -30,7 +30,7 @@ minversion = "8.0"
 testpaths = ["tests", "examples"]
 addopts = ["-ra"]
 markers = [
-    "real_llm: opt-in tests that call a live LLM; excluded from default runs",
+    "real_llm: opt-in tests that call a live LLM (integration_real + examples agents)",
 ]
 
 [tool.ruff]

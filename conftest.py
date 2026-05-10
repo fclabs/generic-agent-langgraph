@@ -1,3 +1,7 @@
+"""Repository-wide pytest hooks (loaded for ``tests/`` and ``examples/``)."""
+
+from __future__ import annotations
+
 import os
 from pathlib import Path
 

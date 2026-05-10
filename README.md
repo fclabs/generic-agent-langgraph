@@ -32,8 +32,7 @@ The **canonical integration guide** for service developers is this **README** (f
 
 ## Tests
 
-Run the offline test suite. Real-LLM tests under `tests/integration_real` are
-ignored during default collection unless `GENERIC_AGENT_REAL_LLM=1` is set:
+Run the default suite: unit tests, plus **`examples/`** tests (offline inspect checks and **`real_llm`** agent scenarios). Real-LLM tests under `tests/integration_real` are ignored during collection unless `GENERIC_AGENT_REAL_LLM=1` is set; example agent tests use the same opt-in marker and are **skipped** without it:
 
 ```bash
 uv run pytest

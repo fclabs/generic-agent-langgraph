@@ -9,7 +9,7 @@ from generic_agent.factory import create_agent
 
 Runnable input is always a state dict with a **`messages`** list of LangChain **`BaseMessage`** objects; the graph merges the assembled system prompt at **index 0** per **FR-009** (see README).
 
-**LangSmith tracing:** when running any example or integration test with a live key (`GENERIC_AGENT_REAL_LLM=1`), set `LANGCHAIN_TRACING_V2`, `LANGCHAIN_API_KEY`, `LANGCHAIN_PROJECT`, and optionally `LANGCHAIN_ENDPOINT` in your `.env` alongside the provider API key. Tracing is mandatory for all live runs in this repository — see [README.md — LangSmith tracing](README.md#langsmith-tracing) for the full variable table and a `.env` example.
+**LangSmith tracing:** example scenarios (`examples/test_examples.py` agent tests and `python -m examples.*` entry points) always call a **live** chat model when you opt in with `GENERIC_AGENT_REAL_LLM=1`. Set `LANGCHAIN_TRACING_V2`, `LANGCHAIN_API_KEY`, `LANGCHAIN_PROJECT`, and optionally `LANGCHAIN_ENDPOINT` in your `.env` alongside the provider API key. Tracing is mandatory for those live runs — see [README.md — LangSmith tracing](README.md#langsmith-tracing) for the full variable table and a `.env` example.
 
 ---
 
@@ -95,10 +95,18 @@ This is **not** legal or medical advice and the keyword list is not exhaustive, 
 
 ## Running the examples' tests
 
-Offline tests (no API keys) live next to the examples:
+- **Deterministic checks** (`recipe_has_no_milk_via_inspect`) run offline on every `pytest examples/` invocation.
+- **Summarization, conversation, and meal agents** are covered by `@pytest.mark.real_llm` tests and call your configured provider (same env vars as `tests/integration_real/`). Without opt-in they are **skipped**; with credentials:
 
 ```bash
+export GENERIC_AGENT_REAL_LLM=1
 uv run pytest examples/
+```
+
+Run a single module from the repo root (loads env from your shell or `.env` tooling):
+
+```bash
+GENERIC_AGENT_REAL_LLM=1 uv run python -m examples.simple_summarization
 ```
 
 Default `uv run pytest` from the repo root also collects **`examples/`** when `testpaths` includes it (see `pyproject.toml`).

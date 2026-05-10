@@ -2,6 +2,18 @@
 
 from __future__ import annotations
 
+import warnings
+
+from langchain_core._api.deprecation import LangChainPendingDeprecationWarning
+
+# Suppress LangChain pending deprecation from LangGraph's default ``Reviver()`` until
+# LangGraph passes explicit ``allowed_objects`` (jsonplus ``LC_REVIVER``).
+warnings.filterwarnings(
+    "ignore",
+    message=r"The default value of `allowed_objects` will change",
+    category=LangChainPendingDeprecationWarning,
+)
+
 from dataclasses import dataclass, field
 from typing import Any, Literal, Sequence
 

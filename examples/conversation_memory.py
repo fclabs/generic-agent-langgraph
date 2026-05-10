@@ -47,8 +47,17 @@ class ConversationSession:
 
 
 if __name__ == "__main__":
-    _msg = (
-        "Inject a real chat model at the call site; "
-        "see USAGE.md and examples/test_examples.py."
+    from examples._repo_path import ensure_repo_root_importable
+
+    ensure_repo_root_importable()
+
+    from tests.integration_real.live_llm_env import (
+        build_chat_model_from_env,
+        exit_if_live_example_prereqs_missing,
     )
-    raise SystemExit(_msg)
+
+    exit_if_live_example_prereqs_missing("examples.conversation_memory")
+    agent = build_conversation_agent(build_chat_model_from_env())
+    session = ConversationSession(agent)
+    print(session.say("My name is Ada."))
+    print(session.say("What is my name?"))

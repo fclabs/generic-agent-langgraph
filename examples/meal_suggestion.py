@@ -99,8 +99,18 @@ def build_meal_agent(model: Runnable, *, enable_reflection: bool = False) -> Run
 
 
 if __name__ == "__main__":
-    _msg = (
-        "Inject a real chat model at the call site; "
-        "see USAGE.md and examples/test_examples.py."
+    from langchain_core.messages import HumanMessage
+
+    from examples._repo_path import ensure_repo_root_importable
+
+    ensure_repo_root_importable()
+
+    from tests.integration_real.live_llm_env import (
+        build_chat_model_from_env,
+        exit_if_live_example_prereqs_missing,
     )
-    raise SystemExit(_msg)
+
+    exit_if_live_example_prereqs_missing("examples.meal_suggestion")
+    agent = build_meal_agent(build_chat_model_from_env(), enable_reflection=False)
+    result = agent.invoke({"messages": [HumanMessage(content="Suggest lunch.")]})
+    print(result["output"].text)

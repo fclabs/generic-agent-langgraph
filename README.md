@@ -73,6 +73,32 @@ GENERIC_AGENT_REAL_LLM=1 uv run pytest tests/integration_real/test_scenario_reac
 GENERIC_AGENT_REAL_LLM=1 uv run pytest tests/integration_real/test_scenario_reflection.py
 ```
 
+### LangSmith tracing
+
+Every real-LLM test run **requires** LangSmith tracing to be active. Traces are mandatory — not optional — so that all live inference is attributable to a configured project. The `require_tracing` fixture in `tests/integration_real/conftest.py` enforces this at session setup and raises an ERROR before any model call if the variables are missing or misconfigured.
+
+| Variable | Required | Purpose |
+| --- | --- | --- |
+| `LANGCHAIN_TRACING_V2` | Yes | Must be exactly `"true"` (lowercase) to activate LangChain → LangSmith trace export |
+| `LANGCHAIN_API_KEY` | Yes | LangSmith ingestion credential ("tracing key") |
+| `LANGCHAIN_PROJECT` | Yes | Logical project name in LangSmith; auto-created on first trace if absent |
+| `LANGCHAIN_ENDPOINT` | No | Override LangSmith API base URL; omit to use the default SaaS endpoint |
+
+Add these to the **same `.env` file** as your provider API key (`.env` is git-ignored; never commit real values):
+
+```dotenv
+# Provider credentials
+OPENAI_API_KEY=sk-...          # or ANTHROPIC_API_KEY=...
+
+# LangSmith tracing — required for GENERIC_AGENT_REAL_LLM=1 runs
+LANGCHAIN_TRACING_V2=true
+LANGCHAIN_API_KEY=ls__...
+LANGCHAIN_PROJECT=generic-agent-dev
+# LANGCHAIN_ENDPOINT=https://api.smith.langchain.com  # omit for default SaaS
+```
+
+After a successful `invoke`, the LangSmith UI for the configured project shows the run within ~120 seconds (NFR-100). Manual acceptance steps are documented in **VC-103** and **VC-104** in `specs/04-langsmith.md`.
+
 ## Prompt configuration
 
 `PromptConfig` (in `generic_agent.prompt`) holds the logical sections used to build a system prompt string:
@@ -219,6 +245,7 @@ For maintainers and consumers, published docs cover:
 - [x] XML vs Markdown selection (`template_mode`)
 - [x] Completion status / error matrix (`success` / `max_iterations` / `error`)
 - [x] Opt-in real-LLM test instructions
+- [x] LangSmith tracing: required vars, `.env` example, project auto-creation (FR-100, NFR-101)
 - [x] Concurrency: serialize per-instance use or separate graphs (NFR-007)
 
 Governance for breaking API changes: see **`CHANGELOG.md`** and **`CONTRIBUTING.md`**.

@@ -9,6 +9,8 @@ from generic_agent.factory import create_agent
 
 Runnable input is always a state dict with a **`messages`** list of LangChain **`BaseMessage`** objects; the graph merges the assembled system prompt at **index 0** per **FR-009** (see README).
 
+**LangSmith tracing:** when running any example or integration test with a live key (`GENERIC_AGENT_REAL_LLM=1`), set `LANGCHAIN_TRACING_V2`, `LANGCHAIN_API_KEY`, `LANGCHAIN_PROJECT`, and optionally `LANGCHAIN_ENDPOINT` in your `.env` alongside the provider API key. Tracing is mandatory for all live runs in this repository — see [README.md — LangSmith tracing](README.md#langsmith-tracing) for the full variable table and a `.env` example.
+
 ---
 
 ## 1. Simple summarization agent

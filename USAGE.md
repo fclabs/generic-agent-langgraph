@@ -28,6 +28,25 @@ Runnable input is always a state dict with a **`messages`** list of LangChain **
 
 ---
 
+## 2. Conversation agent with short-term memory
+
+**Use when:** multiple turns where the model should see prior user and assistant messages.
+
+**Mode:** `agent_mode="auto"` with **empty** `tools` (resolves to minimal under **FR-103**); a conversation agent does not need tools to recall prior turns.
+
+**Important — caller-managed memory (BR-201):** `generic_agent` does **not** ship a built-in memory store, checkpointer, or summarizer. **Short-term memory** means **you** append turns to `messages` before each `invoke` (the **FR-009** input contract). There is no hidden buffer inside the library.
+
+**Steps:**
+
+1. Keep a list `messages: list[BaseMessage]` in your session object (in-memory, Redis, database — whatever you choose). The library will not persist it for you.
+2. On each user turn, append `HumanMessage(content=...)` to **your** list.
+3. `invoke({"messages": messages})` — the graph merges the assembled system prompt at index 0 (**FR-009**); your prior `HumanMessage` / `AIMessage` turns are passed through unchanged.
+4. On success, append `AIMessage(content=result["output"].text)` to your list before the next turn.
+
+**Runnable reference implementation:** [examples/conversation_memory.py](examples/conversation_memory.py)
+
+---
+
 ## Running the examples' tests
 
 Offline tests (no API keys) live next to the examples:

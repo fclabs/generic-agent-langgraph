@@ -1,0 +1,43 @@
+"""Example: multi-turn dialogue via caller-maintained messages (short-term memory)."""
+
+from __future__ import annotations
+
+from langchain_core.messages import AIMessage, HumanMessage
+from langchain_core.runnables import Runnable
+
+from generic_agent.config import AgentConfig
+from generic_agent.factory import create_agent
+
+
+def build_conversation_agent(model: Runnable) -> Runnable:
+    """Return a compiled graph for multi-turn chat; the caller owns the message list."""
+    config = AgentConfig(
+        agent_mode="auto",
+        role_persona="You are a helpful, concise assistant.",
+        instructions_task="Use prior turns in the thread for context when answering.",
+        tools=(),
+    )
+    return create_agent(config, model)
+
+
+class ConversationSession:
+    """Keeps short-term memory as LangChain messages (no library persistence)."""
+
+    def __init__(self, agent: Runnable) -> None:
+        self._agent = agent
+        self.messages: list[HumanMessage | AIMessage] = []
+
+    def say(self, user_text: str) -> str:
+        self.messages.append(HumanMessage(content=user_text))
+        result = self._agent.invoke({"messages": self.messages})
+        reply = result["output"].text
+        self.messages.append(AIMessage(content=reply))
+        return reply
+
+
+if __name__ == "__main__":
+    _msg = (
+        "Inject a real chat model at the call site; "
+        "see USAGE.md and examples/test_examples.py."
+    )
+    raise SystemExit(_msg)

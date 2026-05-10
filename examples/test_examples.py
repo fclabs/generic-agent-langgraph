@@ -1,14 +1,21 @@
-"""Offline tests for patterns under examples/ (VC-202, VC-203, VC-210)."""
+"""Offline tests for examples/ (VC-202, VC-203, VC-204, VC-205, VC-210)."""
 
 from __future__ import annotations
 
+from datetime import datetime as real_datetime
 from typing import Any
 
-from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
+import pytest
+from langchain_core.messages import AIMessage, HumanMessage, SystemMessage, ToolMessage
 
 from examples.conversation_memory import (
     ConversationSession,
     build_conversation_agent,
+)
+from examples.meal_suggestion import (
+    Recipe,
+    build_meal_agent,
+    recipe_has_no_milk_via_inspect,
 )
 from examples.simple_summarization import build_summarization_agent
 
@@ -106,7 +113,8 @@ def test_conversation_session_second_turn_includes_prior_turn() -> None:
         f"Expected prior HumanMessage to precede the new one; got {human_contents!r}"
     )
     assert "first-reply" in ai_contents, (
-        f"Expected turn-1 AIMessage 'first-reply' in second-call thread; got {ai_contents!r}"
+        "Expected turn-1 AIMessage 'first-reply' in second-call thread; "
+        f"got {ai_contents!r}"
     )
     first_human_idx = next(
         i for i, m in enumerate(thread) if isinstance(m, HumanMessage)
@@ -118,4 +126,104 @@ def test_conversation_session_second_turn_includes_prior_turn() -> None:
     # BR-201: ConversationSession owns its own list (no hidden library buffer).
     assert isinstance(session.messages, list)
     assert len(session.messages) == 4  # H1, A1, H2, A2
+    # Clean: n/a
+
+
+class _ToolThenTerminalModel:
+    """First turn requests ``get_local_hour``; second turn finishes the run.
+
+    Records each ``messages`` list it is invoked with so tests can introspect
+    the thread for ``ToolMessage`` evidence (VC-204).
+    """
+
+    def __init__(self) -> None:
+        self._turn = 0
+        self.invocations: list[list[Any]] = []
+
+    @property
+    def turn(self) -> int:
+        return self._turn
+
+    def bind_tools(self, tools: object) -> _ToolThenTerminalModel:
+        return self
+
+    def invoke(self, messages: list[Any]) -> AIMessage:
+        self.invocations.append(list(messages))
+        self._turn += 1
+        if self._turn == 1:
+            return AIMessage(
+                content="",
+                tool_calls=[
+                    {
+                        "name": "get_local_hour",
+                        "args": {"tz_name": "UTC"},
+                        "id": "call_hour",
+                        "type": "tool_call",
+                    }
+                ],
+            )
+        return AIMessage(
+            content="Lunch: tofu bowl. Ingredients: tofu, rice, soy sauce, kale.",
+        )
+
+    async def ainvoke(self, messages: list[Any]) -> AIMessage:
+        return self.invoke(messages)
+
+
+class _FixedNoonDatetime:
+    """Stand-in for ``datetime.datetime`` that pins ``now`` to local noon (VC-204)."""
+
+    _FIXED = real_datetime(2025, 1, 1, 12, 0, 0)
+
+    @classmethod
+    def now(cls, tz: Any = None) -> real_datetime:
+        if tz is None:
+            return cls._FIXED
+        return cls._FIXED.replace(tzinfo=tz)
+
+
+def test_meal_agent_invokes_datetime_tool(monkeypatch: pytest.MonkeyPatch) -> None:
+    """VC-204: ReAct loop runs the datetime tool with a deterministic noon clock."""
+    # Given
+    monkeypatch.setattr(
+        "examples.meal_suggestion.datetime", _FixedNoonDatetime, raising=True
+    )
+    model = _ToolThenTerminalModel()
+    agent = build_meal_agent(model, enable_reflection=False)
+    # When
+    result = agent.invoke({"messages": [HumanMessage(content="Suggest lunch.")]})
+    # Then
+    assert result["output"].completion_status == "success"
+    assert model.turn >= 2, "Expected at least one tool round-trip before terminal turn"
+    # Evidence the tool actually ran: the second model invocation must see a
+    # ToolMessage whose content reflects the fixed-noon clock (hour=12).
+    second_invocation = model.invocations[1]
+    tool_messages = [m for m in second_invocation if isinstance(m, ToolMessage)]
+    assert tool_messages, "Tool node never produced a ToolMessage"
+    assert any("hour=12" in (m.content or "") for m in tool_messages), (
+        f"Datetime tool was not driven by the patched clock; tool outputs: "
+        f"{[m.content for m in tool_messages]!r}"
+    )
+    # Clean: monkeypatch auto-teardown
+
+
+def test_recipe_has_no_milk_via_inspect_positive() -> None:
+    """VC-205 positive: ingredients free of milk synonyms → True."""
+    # Given
+    recipe = Recipe(name="Salad", ingredients=("lettuce", "tomato"))
+    # When
+    result = recipe_has_no_milk_via_inspect(recipe)
+    # Then
+    assert result is True
+    # Clean: n/a
+
+
+def test_recipe_has_no_milk_via_inspect_negative() -> None:
+    """VC-205 negative: an obvious 'whole milk' token must trip the check."""
+    # Given
+    recipe = Recipe(name="Toast", ingredients=("bread", "whole milk"))
+    # When
+    result = recipe_has_no_milk_via_inspect(recipe)
+    # Then
+    assert result is False
     # Clean: n/a

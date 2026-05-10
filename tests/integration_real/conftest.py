@@ -7,6 +7,47 @@ from typing import Any, Callable
 
 import pytest
 
+# ---------------------------------------------------------------------------
+# Tracing precondition (FR-101, BR-102, VC-101)
+# ---------------------------------------------------------------------------
+# This fixture runs before any model fixture is built.  It validates the three
+# mandatory LangSmith tracing variables required for all live integration tests.
+# A missing or non-compliant variable is a hard ERROR (not a skip), so the
+# omission is never silent.
+# ---------------------------------------------------------------------------
+
+_REQUIRED_TRACING_VARS: dict[str, str] = {
+    "LANGCHAIN_TRACING_V2": "true",  # must be exactly this lowercase string
+    "LANGCHAIN_API_KEY": "",          # any non-empty value
+    "LANGCHAIN_PROJECT": "",          # any non-empty value
+}
+
+
+@pytest.fixture(scope="session", autouse=True)
+def require_tracing() -> None:
+    """Fail fast if LangSmith tracing is not fully configured (VC-101)."""
+    problems: list[str] = []
+
+    tracing_v2 = os.environ.get("LANGCHAIN_TRACING_V2", "")
+    if tracing_v2 != "true":
+        problems.append(
+            f"LANGCHAIN_TRACING_V2 must be exactly 'true' (got {tracing_v2!r})"
+        )
+
+    for var in ("LANGCHAIN_API_KEY", "LANGCHAIN_PROJECT"):
+        if not os.environ.get(var, "").strip():
+            problems.append(f"{var} is missing or empty")
+
+    if problems:
+        pytest.fail(
+            "LangSmith tracing is not fully configured for this real-LLM test run.\n"
+            "Set the following in your environment (or .env file) before running "
+            "with GENERIC_AGENT_REAL_LLM=1:\n\n"
+            + "\n".join(f"  • {p}" for p in problems)
+            + "\n\nSee README.md — LangSmith tracing section for details.",
+            pytrace=False,
+        )
+
 
 def _provider() -> str:
     return os.environ.get("GENERIC_AGENT_PROVIDER", "openai").strip().lower()
